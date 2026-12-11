@@ -220,9 +220,11 @@ This returns JSON with the daily image URL, title, and copyright information.
 ### COSMIC Desktop Integration
 
 Wallpapers are applied by:
-1. Writing configuration to `~/.config/cosmic/com.system76.CosmicBackground/v1/all`
+1. Writing the wallpaper entry to both per-mode background configs, `~/.config/cosmic/com.system76.CosmicBackground.Dark/v1/all` and `…CosmicBackground.Light/v1/all` (COSMIC Epoch 1.12+), so the image shows in dark and light mode alike
 2. Using COSMIC's RON (Rusty Object Notation) format
-3. Restarting the `cosmic-bg` process to load the new wallpaper
+3. Letting `cosmic-bg` pick the change up — it watches those configs and fades to the new wallpaper
+
+On COSMIC releases older than Epoch 1.12 the shared `com.system76.CosmicBackground/v1/all` config is written and `cosmic-bg` is restarted instead.
 
 ### Settings Hub Integration
 

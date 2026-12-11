@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- Wallpaper was no longer applied on COSMIC Epoch 1.12+: `cosmic-bg` now keeps one background config per theme mode (`com.system76.CosmicBackground.Dark` / `.Light`) and no longer shows the shared `com.system76.CosmicBackground` config the app was writing. The app (and `bing-wallpaper.sh`) now write both per-mode configs, atomically, and let `cosmic-bg` reload by itself instead of killing it; the shared config and the restart are kept for older COSMIC releases.
+
+### Changed
+- libcosmic → `6486379`; ported to the generic `cosmic::surface::Action<Message>` / `cosmic::Action::Surface` API. Other dependencies updated to their latest compatible versions.
+
 ## [0.4.1] - 2026-08-20
 
 ### Fixed

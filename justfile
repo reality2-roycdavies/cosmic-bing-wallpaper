@@ -48,15 +48,20 @@ install-local:
 
     # Stop running instances before upgrading
     echo "Stopping any running instances..."
+    # pkill -x compares against the kernel's process name, which is cut to 15 characters
     systemctl --user stop cosmic-bing-wallpaper-daemon.service 2>/dev/null || true
     systemctl --user stop cosmic-bing-wallpaper-tray.service 2>/dev/null || true
-    pkill -x "cosmic-bing-wallpaper" 2>/dev/null || true
+    pkill -x "$(printf '%.15s' 'cosmic-bing-wallpaper')" 2>/dev/null || true
     sleep 1
 
     # Install binary (remove old first)
     mkdir -p ~/.local/bin
     rm -f ~/.local/bin/{{name}}
     cp target/release/{{name}} ~/.local/bin/
+
+    # The panel restarts a stopped applet at once, possibly before the new
+    # binary was in place, so stop it again now that it is.
+    pkill -x "$(printf '%.15s' '{{name}}')" 2>/dev/null || true
 
     # Install desktop entry and icons
     mkdir -p ~/.local/share/applications

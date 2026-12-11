@@ -455,52 +455,85 @@ fn spawn_command(cmd: &str) -> std::io::Result<std::process::Child> {
         .spawn()
 }
 
+/// cosmic-config IDs of the per-theme-mode background configs (COSMIC Epoch 1.12+).
+const MODE_BACKGROUND_CONFIGS: [&str; 2] = [
+    "com.system76.CosmicBackground.Dark",
+    "com.system76.CosmicBackground.Light",
+];
+
+/// cosmic-config ID of the background config shared by both modes (before 1.12).
+const SHARED_BACKGROUND_CONFIG: &str = "com.system76.CosmicBackground";
+
+/// Writes `contents` to `path` atomically (temp file + rename), so that
+/// `cosmic-bg`, which watches these files, never reads a half-written entry.
+fn write_atomic(path: &std::path::Path, contents: &str) -> Result<(), String> {
+    let dir = path.parent().ok_or("Config path has no parent directory")?;
+    std::fs::create_dir_all(dir).map_err(|e| format!("Failed to create config dir: {e}"))?;
+
+    let tmp = dir.join(format!(".bing-wallpaper-{}.tmp", std::process::id()));
+    std::fs::write(&tmp, contents).map_err(|e| format!("Failed to write config: {e}"))?;
+    std::fs::rename(&tmp, path).map_err(|e| {
+        let _ = std::fs::remove_file(&tmp);
+        format!("Failed to write config: {e}")
+    })
+}
+
 /// Applies a wallpaper image to the COSMIC desktop.
 ///
-/// COSMIC desktop reads its background configuration from a RON (Rust Object Notation)
-/// file at `~/.config/cosmic/com.system76.CosmicBackground/v1/all`. This function:
-/// 1. Writes the config file with the new image path
-/// 2. Kills the `cosmic-bg` process (COSMIC's background renderer)
-/// 3. COSMIC automatically restarts `cosmic-bg`, which reads the new config
-/// 4. If COSMIC doesn't restart it, we start it manually
+/// Since COSMIC Epoch 1.12, `cosmic-bg` keeps one background config per theme
+/// mode (`com.system76.CosmicBackground.Dark` and `.Light`) and only reads the
+/// old shared `com.system76.CosmicBackground` config once, to seed those. The
+/// daily image is meant to show whichever mode is active, so this function:
+/// 1. Writes the `all` entry of both per-mode configs, in RON format
+/// 2. Writes the shared config too, for COSMIC releases older than 1.12
+/// 3. Lets `cosmic-bg` pick the change up itself: it watches the per-mode
+///    configs and fades to the new image
+/// 4. Only on an older COSMIC (no per-mode configs yet) restarts `cosmic-bg`,
+///    as that was the reliable way to apply the shared config there
 ///
 /// # Arguments
 /// * `image_path` - Absolute path to the wallpaper image file
-///
-/// # Why we kill cosmic-bg
-/// COSMIC doesn't have a "reload config" API — the only way to make it
-/// pick up a new wallpaper is to restart the background process.
 pub fn apply_cosmic_wallpaper(image_path: &str) -> Result<(), String> {
-    let config_path = dirs::home_dir()
-        .ok_or("Could not find home directory")?
-        .join(".config/cosmic/com.system76.CosmicBackground/v1/all");
+    let cosmic_dir = dirs::config_dir()
+        .ok_or("Could not find config directory")?
+        .join("cosmic");
 
-    // Write the COSMIC background config in RON format.
-    // RON is Rust's native serialization format, similar to JSON but Rust-flavored.
+    // RON string literal: escape backslashes and quotes in the path.
+    let escaped_path = image_path.replace('\\', "\\\\").replace('"', "\\\"");
+
+    // `transition_duration` (1.12+) is left out so that the entry parses on
+    // every release; cosmic-bg falls back to its default fade.
     let config_content = format!(
         r#"(
     output: "all",
-    source: Path("{}"),
+    source: Path("{escaped_path}"),
     filter_by_theme: false,
     rotation_frequency: 300,
     filter_method: Lanczos,
     scaling_mode: Zoom,
     sampling_method: Alphanumeric,
-)"#,
-        image_path
+)"#
     );
 
-    // Ensure the config directory exists
-    if let Some(parent) = config_path.parent() {
-        std::fs::create_dir_all(parent)
-            .map_err(|e| format!("Failed to create config dir: {e}"))?;
+    // Per-mode configs exist once a 1.12+ cosmic-bg has run.
+    let has_mode_configs = MODE_BACKGROUND_CONFIGS
+        .iter()
+        .any(|name| cosmic_dir.join(name).join("v1").is_dir());
+
+    for name in MODE_BACKGROUND_CONFIGS {
+        write_atomic(&cosmic_dir.join(name).join("v1/all"), &config_content)?;
+    }
+    write_atomic(
+        &cosmic_dir.join(SHARED_BACKGROUND_CONFIG).join("v1/all"),
+        &config_content,
+    )?;
+
+    if has_mode_configs {
+        // cosmic-bg is watching the per-mode configs and reloads by itself.
+        return Ok(());
     }
 
-    // Write the config file
-    std::fs::write(&config_path, config_content)
-        .map_err(|e| format!("Failed to write config: {e}"))?;
-
-    // Send SIGTERM to cosmic-bg to trigger a restart with the new config
+    // Older COSMIC: send SIGTERM to cosmic-bg to trigger a restart with the new config
     let _ = run_command("pkill", &["-TERM", "-x", "cosmic-bg"]);
 
     // Give COSMIC a moment to auto-restart cosmic-bg

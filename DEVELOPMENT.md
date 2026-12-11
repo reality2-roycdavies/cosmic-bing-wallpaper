@@ -539,7 +539,7 @@ Previously also used (removed in v0.4.0): `ksni` (system tray), `notify` (file w
 ### COSMIC Desktop Internals
 
 - Theme config: `~/.config/cosmic/com.system76.CosmicTheme.Mode/v1/is_dark`
-- Background config: `~/.config/cosmic/com.system76.CosmicBackground/v1/all`
+- Background config: `~/.config/cosmic/com.system76.CosmicBackground.{Dark,Light}/v1/all` (per theme mode, COSMIC Epoch 1.12+); `com.system76.CosmicBackground/v1/all` on older releases
 - Session target: `cosmic-session.target`
 
 ### External Documentation

@@ -23,7 +23,8 @@
 #   1. Fetches daily image metadata from Bing's HPImageArchive API
 #   2. Downloads the image to ~/Pictures/BingWallpapers/
 #   3. Updates COSMIC background config (RON format)
-#   4. Restarts cosmic-bg to apply the new wallpaper
+#   4. cosmic-bg notices the change and shows the new wallpaper
+#      (it is only restarted on COSMIC releases older than Epoch 1.12)
 #
 # SCHEDULING:
 #   Can be run via systemd timer or cron for daily updates.
@@ -42,8 +43,15 @@ set -euo pipefail
 # Directory to store downloaded wallpaper images
 WALLPAPER_DIR="${HOME}/Pictures/BingWallpapers"
 
-# Path to COSMIC desktop background configuration file (RON format)
-COSMIC_BG_CONFIG="${HOME}/.config/cosmic/com.system76.CosmicBackground/v1/all"
+# COSMIC desktop background configuration (RON format).
+# Since COSMIC Epoch 1.12 there is one config per theme mode (.Dark / .Light);
+# the config without a suffix is the one older releases read.
+COSMIC_CONFIG_DIR="${XDG_CONFIG_HOME:-${HOME}/.config}/cosmic"
+COSMIC_BG_CONFIGS=(
+    "${COSMIC_CONFIG_DIR}/com.system76.CosmicBackground.Dark/v1/all"
+    "${COSMIC_CONFIG_DIR}/com.system76.CosmicBackground.Light/v1/all"
+    "${COSMIC_CONFIG_DIR}/com.system76.CosmicBackground/v1/all"
+)
 
 # Bing market code - determines which regional image to fetch
 # Supported markets: en-US, en-GB, en-AU, en-CA, en-IN, en-NZ,
@@ -135,8 +143,13 @@ fi
 
 echo "Updating COSMIC background configuration..."
 
-# Ensure the config directory exists
-mkdir -p "$(dirname "$COSMIC_BG_CONFIG")"
+# Per-mode configs exist once a cosmic-bg from Epoch 1.12 or later has run.
+# That cosmic-bg watches them, so no restart is needed.
+HAS_MODE_CONFIGS=false
+if [[ -d "${COSMIC_CONFIG_DIR}/com.system76.CosmicBackground.Dark/v1" || \
+      -d "${COSMIC_CONFIG_DIR}/com.system76.CosmicBackground.Light/v1" ]]; then
+    HAS_MODE_CONFIGS=true
+fi
 
 # Write the new config in RON format
 # Key settings:
@@ -144,7 +157,7 @@ mkdir -p "$(dirname "$COSMIC_BG_CONFIG")"
 #   - source: Path(...)     Absolute path to image file
 #   - scaling_mode: Zoom    Fill screen, cropping if needed (no black bars)
 #   - filter_method: Lanczos High-quality image scaling algorithm
-cat > "$COSMIC_BG_CONFIG" << EOF
+BG_ENTRY=$(cat << EOF
 (
     output: "all",
     source: Path("${IMAGE_FILE}"),
@@ -155,29 +168,42 @@ cat > "$COSMIC_BG_CONFIG" << EOF
     sampling_method: Alphanumeric,
 )
 EOF
+)
+
+# Write every config atomically (temp file + rename), so cosmic-bg never
+# reads a half-written entry.
+for config in "${COSMIC_BG_CONFIGS[@]}"; do
+    mkdir -p "$(dirname "$config")"
+    tmp="$(dirname "$config")/.bing-wallpaper-$$.tmp"
+    printf '%s' "$BG_ENTRY" > "$tmp"
+    mv -f "$tmp" "$config"
+done
 
 echo "Configuration updated."
 
 # =============================================================================
-# Restart cosmic-bg to Apply Changes
+# Apply Changes
 # =============================================================================
-# cosmic-bg doesn't watch for config changes, so we need to restart it.
-# The process is typically managed by the COSMIC compositor and will
-# auto-restart, but we ensure it's running manually just in case.
+# From COSMIC Epoch 1.12, cosmic-bg watches the per-mode configs and fades to
+# the new wallpaper by itself. Older releases need cosmic-bg restarted; it is
+# typically managed by the COSMIC session and will auto-restart, but we ensure
+# it's running manually just in case.
 # =============================================================================
 
 echo "Applying new wallpaper..."
 
-# Kill the existing cosmic-bg process (if running)
-if pkill -x cosmic-bg 2>/dev/null; then
-    sleep 0.5  # Wait for process to fully terminate
-fi
+if [[ "$HAS_MODE_CONFIGS" == false ]]; then
+    # Kill the existing cosmic-bg process (if running)
+    if pkill -x cosmic-bg 2>/dev/null; then
+        sleep 0.5  # Wait for process to fully terminate
+    fi
 
-# Start cosmic-bg if it's not running
-# nohup + disown ensures it survives if this script is run from a terminal
-if ! pgrep -x cosmic-bg > /dev/null; then
-    nohup cosmic-bg > /dev/null 2>&1 &
-    disown
+    # Start cosmic-bg if it's not running
+    # nohup + disown ensures it survives if this script is run from a terminal
+    if ! pgrep -x cosmic-bg > /dev/null; then
+        nohup cosmic-bg > /dev/null 2>&1 &
+        disown
+    fi
 fi
 
 # =============================================================================

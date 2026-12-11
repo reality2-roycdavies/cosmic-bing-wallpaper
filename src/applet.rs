@@ -100,7 +100,7 @@ pub enum Message {
     PopupClosed(Id),
     /// Internal message for creating/destroying popup surfaces.
     /// Wraps the low-level surface action that COSMIC needs to manage windows.
-    Surface(cosmic::surface::Action),
+    Surface(cosmic::surface::Action<Message>),
     /// User clicked the "Fetch Today's Wallpaper" button in the popup.
     /// This sends a command to the background service thread to start fetching.
     FetchWallpaper,
@@ -276,9 +276,7 @@ impl cosmic::Application for BingWallpaperApplet {
             Message::Surface(action) => {
                 // Forward surface actions (popup create/destroy) to the COSMIC framework.
                 // This is the pattern required by COSMIC to manage popup windows.
-                return cosmic::task::message(cosmic::Action::Cosmic(
-                    cosmic::app::Action::Surface(action),
-                ));
+                return cosmic::task::message(cosmic::Action::Surface(action));
             }
 
             Message::FetchWallpaper => {
@@ -720,7 +718,7 @@ async fn do_fetch_and_apply(state: &Arc<RwLock<ServiceState>>) -> Result<String,
     crate::service::cleanup_old_wallpapers(&wallpaper_dir, keep_days);
 
     // Step 4: Apply the wallpaper by writing the COSMIC background config
-    // and restarting the cosmic-bg process
+    // (cosmic-bg watches it and switches to the new image)
     crate::service::apply_cosmic_wallpaper(&path)
         .map_err(|e| format!("Failed to apply: {e}"))?;
 
