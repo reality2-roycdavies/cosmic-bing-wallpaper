@@ -71,6 +71,16 @@
   <content_rating type="oars-1.1" />
 
   <releases>
+    <release version="0.4.2" date="2026-12-12">
+      <description>
+        <p>Works again on COSMIC Epoch 1.12 and later:</p>
+        <ul>
+          <li>The wallpaper is applied to both the dark and the light mode background</li>
+          <li>The background service is no longer restarted to show a new wallpaper</li>
+          <li>Updated to the current libcosmic</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.4.0" date="2026-02-06">
       <description>
         <p>Major architecture update - native COSMIC panel applet:</p>
