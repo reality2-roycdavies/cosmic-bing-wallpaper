@@ -3,7 +3,7 @@
 A daily Bing wallpaper manager for the [COSMIC desktop environment](https://system76.com/cosmic) on Linux. Automatically fetches Microsoft Bing's beautiful "Image of the Day" and sets it as your desktop wallpaper.
 
 ![License](https://img.shields.io/badge/license-MIT-blue.svg)
-![Rust](https://img.shields.io/badge/rust-2021-orange.svg)
+![Rust](https://img.shields.io/badge/rust-1.93%2B-orange.svg)
 ![COSMIC](https://img.shields.io/badge/desktop-COSMIC-purple.svg)
 
 This project was built collaboratively using AI-assisted development with [Claude Code](https://claude.ai/code). See [docs/AI-ASSISTED-DEVELOPMENT.md](docs/AI-ASSISTED-DEVELOPMENT.md) for the full story, lessons learned, and conversation transcripts.
@@ -23,7 +23,7 @@ This project includes both a simple shell script for quick use and a native COSM
 - **Timer Toggle**: Enable/disable daily automatic updates from the popup
 - **Status Display**: Shows timer state and next scheduled update
 
-### Inline Settings (via cosmic-applet-settings hub)
+### Inline Settings (via COSMIC Extras)
 - **Image Preview**: See the current wallpaper directly in the settings page
 - **Copyright Display**: Shows photographer attribution from Bing metadata
 - **History Browser**: Scrollable list of previously downloaded wallpapers with Apply/Delete buttons
@@ -46,7 +46,7 @@ This project includes both a simple shell script for quick use and a native COSM
 
 ![Inline Settings](screenshots/settings-inline.png)
 
-*Bing Wallpaper settings in the cosmic-applet-settings hub — image preview, copyright, timer status, region selector, and wallpaper history with Apply/Delete actions.*
+*COSMIC Extras shows the current image and daily update settings. This example uses a COSMIC desktop background.*
 
 ![Main Window](screenshots/Screenshot_2026-02-06_20-51-29.png)
 
@@ -126,7 +126,7 @@ cosmic-bing-wallpaper --settings-standalone
 # Fetch and apply wallpaper (one-shot, no GUI)
 cosmic-bing-wallpaper --fetch
 
-# Settings hub protocol (used by cosmic-applet-settings)
+# Settings protocol used by COSMIC Extras
 cosmic-bing-wallpaper --settings-describe
 cosmic-bing-wallpaper --settings-set market '"en-US"'
 cosmic-bing-wallpaper --settings-action fetch
@@ -228,7 +228,7 @@ On COSMIC releases older than Epoch 1.12 the shared `com.system76.CosmicBackgrou
 
 ### Settings Hub Integration
 
-The applet integrates with [cosmic-applet-settings](https://github.com/reality2-roycdavies/cosmic-applet-settings) via a CLI protocol:
+The applet integrates with [COSMIC Extras](https://github.com/reality2-roycdavies/cosmic-applet-settings) via a CLI protocol:
 
 1. **Describe**: `--settings-describe` outputs a JSON schema with image preview, settings controls, and history list
 2. **Set**: `--settings-set` updates configuration values
@@ -261,8 +261,8 @@ The application uses a **panel applet** architecture with an embedded D-Bus serv
         ▲                                  ▲
         │ D-Bus calls                      │ CLI protocol
 ┌───────┴───────────┐        ┌─────────────┴──────────┐
-│  Settings Window  │        │  cosmic-applet-settings │
-│  (D-Bus client)   │        │  (settings hub)         │
+│  Settings Window  │        │     COSMIC Extras      │
+│  (D-Bus client)   │        │  (settings hub)        │
 └───────────────────┘        └────────────────────────┘
 ```
 
@@ -294,11 +294,11 @@ See [DEVELOPMENT.md](DEVELOPMENT.md) for detailed technical learnings including:
 
 ## Related COSMIC Applets
 
-This is part of a suite of custom applets for the COSMIC desktop, configurable via the [unified settings app](https://github.com/reality2-roycdavies/cosmic-applet-settings):
+These applets can share one settings window through [COSMIC Extras](https://github.com/reality2-roycdavies/cosmic-applet-settings).
 
 | Applet | Description |
 |--------|-------------|
-| **[cosmic-applet-settings](https://github.com/reality2-roycdavies/cosmic-applet-settings)** | Unified settings app for the applet suite |
+| **[COSMIC Extras](https://github.com/reality2-roycdavies/cosmic-applet-settings)** | Settings for community applets |
 | **[cosmic-runkat](https://github.com/reality2-roycdavies/cosmic-runkat)** | Animated running cat CPU indicator for the panel |
 | **[cosmic-pie-menu](https://github.com/reality2-roycdavies/cosmic-pie-menu)** | Radial/pie menu app launcher with gesture support |
 | **[cosmic-tailscale](https://github.com/reality2-roycdavies/cosmic-tailscale)** | Tailscale VPN status and control applet |
