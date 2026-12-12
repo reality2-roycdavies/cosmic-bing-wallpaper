@@ -2,5 +2,9 @@
     "name": "Bing Wallpaper",
     "icon": "io.github.reality2_roycdavies.cosmic-bing-wallpaper-symbolic",
     "applet_id": "io.github.reality2_roycdavies.cosmic-bing-wallpaper",
-    "settings_cmd": "cosmic-bing-wallpaper --settings-standalone"
+    "settings_cmd": "cosmic-bing-wallpaper --settings-standalone",
+    "protocol_version": 1,
+    "version": "0.4.2",
+    "developer": "Roy C. Davies",
+    "repository": "https://github.com/reality2-roycdavies/cosmic-bing-wallpaper"
 }
